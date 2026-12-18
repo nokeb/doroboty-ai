@@ -12,6 +12,11 @@ import {
   seniorityLabels,
   contractLabels,
 } from "@/features/jobs/presentation";
+import {
+  MAX_SCREENING_QUESTIONS,
+  screeningQuestions,
+  type ScreeningQuestionId,
+} from "@/features/jobs/screening-questions";
 import { currentPerson, jobSchema } from "./model";
 import { usePrototype } from "./store";
 import { Field } from "./workspace";
@@ -76,9 +81,23 @@ export function EmployerJobEditor() {
   const [description, setDescription] = useState(existing?.description ?? "");
   const [source, setSource] = useState(existing?.sourceBrief ?? "");
   const [generated, setGenerated] = useState(existing?.generatedDescription ?? "");
+  const [selectedQuestions, setSelectedQuestions] = useState<ScreeningQuestionId[]>(
+    existing?.screeningQuestionIds ?? [],
+  );
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState("");
   if (id !== "nowa" && !existing) return <NotFound />;
+  const questionLimitReached = selectedQuestions.length >= MAX_SCREENING_QUESTIONS;
+  function toggleQuestion(questionId: ScreeningQuestionId, checked: boolean) {
+    setSelectedQuestions((current) =>
+      checked
+        ? current.includes(questionId) || current.length >= MAX_SCREENING_QUESTIONS
+          ? current
+          : [...current, questionId]
+        : current.filter((x) => x !== questionId),
+    );
+    setApproved(false);
+  }
   function publish(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -97,6 +116,7 @@ export function EmployerJobEditor() {
       description,
       sourceBrief: source,
       generatedDescription: generated,
+      screeningQuestionIds: selectedQuestions,
       category: data.get("category"),
       function: data.get("function"),
       remoteStatus: data.get("remoteStatus"),
@@ -252,6 +272,36 @@ export function EmployerJobEditor() {
             <Input name="salaryMax" type="number" min="0" defaultValue={existing?.salaryMax} />
           </Field>
         </div>
+        <fieldset className="screening-picker" aria-describedby="screening-picker-help">
+          <legend>Dodatkowe pytania do kandydatów</legend>
+          <p id="screening-picker-help" className="screening-picker-help">
+            Opcjonalnie wybierz do {MAX_SCREENING_QUESTIONS} pytań z katalogu. Kandydat odpowie na
+            nie przed wysłaniem aplikacji.
+          </p>
+          <ul className="screening-picker-list">
+            {screeningQuestions.map((question) => {
+              const checked = selectedQuestions.includes(question.id);
+              const unavailable = !checked && questionLimitReached;
+              return (
+                <li key={question.id}>
+                  <label className="screening-option" data-disabled={unavailable || undefined}>
+                    <Checkbox
+                      checked={checked}
+                      disabled={unavailable}
+                      onCheckedChange={(value) => toggleQuestion(question.id, value)}
+                      aria-label={question.label}
+                    />
+                    <span>{question.label}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="screening-picker-count" aria-live="polite">
+            Wybrano: {selectedQuestions.length} z {MAX_SCREENING_QUESTIONS}
+            {questionLimitReached && ". Odznacz pytanie, aby wybrać inne."}
+          </p>
+        </fieldset>
         <label className="flex items-start gap-3">
           <Checkbox
             checked={approved}

@@ -2,6 +2,12 @@ import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
+import {
+  MAX_SCREENING_ANSWER_LENGTH,
+  MAX_SCREENING_QUESTIONS,
+  screeningQuestionIds,
+  screeningQuestionLabel,
+} from "@/features/jobs/screening-questions";
 
 const id = z
   .string()
@@ -53,12 +59,26 @@ export const jobSchema = z
     verificationStatus: z.enum(["unverified", "editorial", "employer_verified"]),
     sourceBrief: text.optional(),
     generatedDescription: text.optional(),
+    screeningQuestionIds: z
+      .array(z.enum(screeningQuestionIds))
+      .max(MAX_SCREENING_QUESTIONS)
+      .default([]),
   })
   .refine(
     (job) =>
       job.salaryMin === undefined || job.salaryMax === undefined || job.salaryMin <= job.salaryMax,
     { path: ["salaryMax"], message: "Salary maximum must not be below minimum" },
-  );
+  )
+  .refine((job) => new Set(job.screeningQuestionIds).size === job.screeningQuestionIds.length, {
+    path: ["screeningQuestionIds"],
+    message: "Screening questions must be unique",
+  });
+const screeningAnswer = z.string().trim().min(1).max(MAX_SCREENING_ANSWER_LENGTH);
+const questionAnswerInput = z.object({
+  questionId: z.enum(screeningQuestionIds),
+  answer: z.string().max(MAX_SCREENING_ANSWER_LENGTH),
+});
+export type QuestionAnswerInput = z.infer<typeof questionAnswerInput>;
 export const profileSchema = z.object({
   name: shortText,
   headline: shortText,
@@ -113,6 +133,16 @@ const applicationSchema = z.object({
   candidateName: shortText,
   cv: text.min(20),
   answer: text.min(MIN_APPLICATION_ANSWER_LENGTH),
+  questionAnswers: z
+    .array(
+      z.object({
+        questionId: z.enum(screeningQuestionIds),
+        question: shortText,
+        answer: screeningAnswer,
+      }),
+    )
+    .max(MAX_SCREENING_QUESTIONS)
+    .default([]),
   sourceNotes: text,
   generatedAnswer: text,
   score: z.number().int().min(0).max(100),
@@ -129,6 +159,7 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
+  questionAnswers: z.array(questionAnswerInput).max(MAX_SCREENING_QUESTIONS).default([]),
 });
 export const stateSchema = z
   .object({
@@ -201,13 +232,21 @@ export type Action =
   | { type: "select_person"; id: string | null }
   | { type: "profile"; value: z.infer<typeof profileSchema> }
   | { type: "toggle_saved"; jobId: string }
-  | { type: "draft"; jobId: string; notes: string; generated: string; answer: string }
+  | {
+      type: "draft";
+      jobId: string;
+      notes: string;
+      generated: string;
+      answer: string;
+      questionAnswers?: QuestionAnswerInput[];
+    }
   | {
       type: "submit";
       jobId: string;
       notes: string;
       generated: string;
       answer: string;
+      questionAnswers?: QuestionAnswerInput[];
       consent: boolean;
     }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
@@ -237,6 +276,7 @@ export function initialState(): State {
     cv: bob.cv,
     answer:
       "Pracowałem nad automatyzacją obsługi zgłoszeń. Poprowadziłem badania z użytkownikami i wdrożenie, które skróciło czas odpowiedzi o 25%. Chętnie opowiem o decyzjach i ograniczeniach tego projektu.",
+    questionAnswers: [],
     sourceNotes: "",
     generatedAnswer: "",
     score: bob.exampleScore,
@@ -298,6 +338,14 @@ export function transition(
     if (!action.consent) fail("Zatwierdź treść i zgodę na przesłanie aplikacji.");
     if (s.applications.some((x) => x.candidateId === p.id && x.jobId === job.id))
       fail("Aplikacja na tę ofertę została już wysłana.");
+    const provided = z.array(questionAnswerInput).parse(action.questionAnswers ?? []);
+    if (provided.some((x) => !job.screeningQuestionIds.includes(x.questionId)))
+      fail("Odpowiedź dotyczy pytania spoza tej oferty.");
+    const questionAnswers = job.screeningQuestionIds.map((questionId) => {
+      const answer = provided.find((x) => x.questionId === questionId)?.answer.trim() ?? "";
+      if (!answer) fail("Odpowiedz na wszystkie pytania pracodawcy.");
+      return { questionId, question: screeningQuestionLabel(questionId), answer };
+    });
     s.applications.push(
       applicationSchema.parse({
         id: newId,
@@ -308,6 +356,7 @@ export function transition(
         candidateName: p.name,
         cv: p.cv,
         answer: action.answer,
+        questionAnswers,
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
         score: p.exampleScore,

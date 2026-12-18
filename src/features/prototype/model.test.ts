@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { initialState, transition, stateSchema, type State } from "./model";
+import {
+  screeningQuestionLabel,
+  type ScreeningQuestionId,
+} from "@/features/jobs/screening-questions";
+import { initialState, jobSchema, transition, stateSchema, type State } from "./model";
 const time = "2026-11-03T10:00:00.000Z";
 function as(state: State, id: string) {
   return transition(state, { type: "select_person", id });
@@ -137,5 +141,131 @@ describe("coherent browser scenario", () => {
     expect(() =>
       transition(state, { type: "publish", job: { ...updated, salaryMin: 500, salaryMax: 1 } }),
     ).toThrow();
+  });
+});
+describe("screening questions", () => {
+  const answer = "Approved application with sufficient context.";
+  function withQuestions(ids: ScreeningQuestionId[]) {
+    const s = as(initialState(), "employer-brightlabs");
+    const job = { ...s.jobs[0], screeningQuestionIds: ids };
+    return as(transition(s, { type: "publish", job }), "candidate-anna");
+  }
+  it("limits the catalog selection to three unique questions", () => {
+    const job = initialState().jobs[0];
+    expect(job.screeningQuestionIds).toEqual([]);
+    expect(
+      jobSchema.safeParse({
+        ...job,
+        screeningQuestionIds: ["start-date", "portfolio", "notice-period", "english-level"],
+      }).success,
+    ).toBe(false);
+    expect(
+      jobSchema.safeParse({ ...job, screeningQuestionIds: ["start-date", "start-date"] }).success,
+    ).toBe(false);
+    expect(jobSchema.safeParse({ ...job, screeningQuestionIds: ["unknown"] }).success).toBe(false);
+  });
+  it("requires an answer to every question before submission", () => {
+    const s = withQuestions(["start-date", "portfolio"]);
+    const base = { type: "submit" as const, jobId: s.jobs[0].id, notes: "", generated: "" };
+    expect(() => transition(s, { ...base, answer, consent: true }, time)).toThrow(
+      "Odpowiedz na wszystkie pytania",
+    );
+    expect(() =>
+      transition(
+        s,
+        {
+          ...base,
+          answer,
+          consent: true,
+          questionAnswers: [
+            { questionId: "start-date", answer: "Od zaraz" },
+            { questionId: "portfolio", answer: "   " },
+          ],
+        },
+        time,
+      ),
+    ).toThrow("Odpowiedz na wszystkie pytania");
+    expect(() =>
+      transition(
+        s,
+        {
+          ...base,
+          answer,
+          consent: true,
+          questionAnswers: [
+            { questionId: "start-date", answer: "Od zaraz" },
+            { questionId: "portfolio", answer: "https://example.com" },
+            { questionId: "notice-period", answer: "1 miesiąc" },
+          ],
+        },
+        time,
+      ),
+    ).toThrow("spoza tej oferty");
+  });
+  it("stores a snapshot of questions and answers that survives later job edits", () => {
+    let s = withQuestions(["portfolio", "start-date"]);
+    s = transition(
+      s,
+      {
+        type: "submit",
+        jobId: s.jobs[0].id,
+        notes: "",
+        generated: "",
+        answer,
+        consent: true,
+        questionAnswers: [
+          { questionId: "start-date", answer: "  Od 1 lutego  " },
+          { questionId: "portfolio", answer: "https://example.com/anna" },
+        ],
+      },
+      time,
+      "application-anna",
+    );
+    const app = s.applications.at(-1)!;
+    expect(app.questionAnswers).toEqual([
+      {
+        questionId: "portfolio",
+        question: screeningQuestionLabel("portfolio"),
+        answer: "https://example.com/anna",
+      },
+      {
+        questionId: "start-date",
+        question: screeningQuestionLabel("start-date"),
+        answer: "Od 1 lutego",
+      },
+    ]);
+    const employer = as(s, "employer-brightlabs");
+    const edited = transition(employer, {
+      type: "publish",
+      job: { ...employer.jobs[0], screeningQuestionIds: [] },
+    });
+    expect(edited.applications.at(-1)?.questionAnswers).toEqual(app.questionAnswers);
+  });
+  it("keeps draft answers and parses older saved state without the new fields", () => {
+    const s = transition(withQuestions(["start-date"]), {
+      type: "draft",
+      jobId: initialState().jobs[0].id,
+      notes: "",
+      generated: "",
+      answer: "Draft",
+      questionAnswers: [{ questionId: "start-date", answer: "Za miesiąc" }],
+    });
+    expect(s.drafts[0].questionAnswers).toEqual([
+      { questionId: "start-date", answer: "Za miesiąc" },
+    ]);
+    const legacy = JSON.parse(JSON.stringify(initialState()));
+    delete legacy.jobs[0].screeningQuestionIds;
+    delete legacy.applications[0].questionAnswers;
+    legacy.drafts.push({
+      candidateId: "candidate-anna",
+      jobId: legacy.jobs[0].id,
+      notes: "",
+      generated: "",
+      answer: "",
+    });
+    const parsed = stateSchema.parse(legacy);
+    expect(parsed.jobs[0].screeningQuestionIds).toEqual([]);
+    expect(parsed.applications[0].questionAnswers).toEqual([]);
+    expect(parsed.drafts[0].questionAnswers).toEqual([]);
   });
 });

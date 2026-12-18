@@ -104,7 +104,7 @@ test("published job → saved offer/draft → submitted application → employer
     .fill("Szukamy osoby do badań z klientami, prototypowania i wdrażania automatyzacji obsługi.");
   await page.getByRole("button", { name: "Przygotuj opis z AI" }).click();
   await page.getByRole("button", { name: "Użyj propozycji" }).click();
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: "Zatwierdzam treść oferty" }).check();
   await page.getByRole("button", { name: "Opublikuj ofertę" }).click();
   await expect(
     page.getByRole("link", { name: "Product Designer do automatyzacji", exact: true }),
@@ -356,7 +356,8 @@ for (const width of [1440, 375]) {
       generated: "Dawna propozycja AI, która nie jest zatwierdzoną odpowiedzią",
       answer: "Zapisana wcześniej odpowiedź kandydata do dalszej edycji.",
     };
-    legacy.drafts.push(draft);
+    // Legacy drafts predate screening answers; the import schema must default them.
+    legacy.drafts.push(draft as (typeof legacy.drafts)[number]);
     await choose(page, "Anna Kowalska");
     await page.goto("/#/app/settings");
     await page.getByLabel("Importuj plik scenariusza").setInputFiles({
@@ -994,4 +995,93 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
     record.answer,
   );
+});
+
+test("employer screening questions are required in the application and shown to both sides", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await choose(page, "Karolina Wiśniewska");
+  await page.getByRole("link", { name: "Dodaj ofertę", exact: true }).click();
+  await page.getByLabel("Nazwa stanowiska").fill("Analityk AI z pytaniami");
+  await page
+    .getByLabel("Brief — kogo szukasz i do jakiego zadania?")
+    .fill("Szukamy osoby do analizy danych z rozmów z klientami i budowy prostych modeli.");
+  await page.getByRole("button", { name: "Przygotuj opis z AI" }).click();
+  await page.getByRole("button", { name: "Użyj propozycji" }).click();
+  const picker = page.getByRole("group", { name: "Dodatkowe pytania do kandydatów" });
+  await expect(picker.getByRole("checkbox")).toHaveCount(8);
+  await expect(picker).toContainText("Wybrano: 0 z 3");
+  const startDate = picker.getByRole("checkbox", { name: "Kiedy możesz rozpocząć pracę?" });
+  await startDate.focus();
+  await page.keyboard.press("Space");
+  await expect(startDate).toBeChecked();
+  await picker
+    .getByRole("checkbox", { name: "Podaj link do portfolio, GitHuba lub próbek pracy." })
+    .check();
+  await picker.getByRole("checkbox", { name: "Jaki masz okres wypowiedzenia?" }).check();
+  await expect(picker).toContainText("Wybrano: 3 z 3");
+  await expect(
+    picker.getByRole("checkbox", { name: "Jakie są Twoje oczekiwania finansowe?" }),
+  ).toBeDisabled();
+  await picker.getByRole("checkbox", { name: "Jaki masz okres wypowiedzenia?" }).uncheck();
+  await expect(
+    picker.getByRole("checkbox", { name: "Jakie są Twoje oczekiwania finansowe?" }),
+  ).toBeEnabled();
+  await page.getByRole("checkbox", { name: "Zatwierdzam treść oferty" }).check();
+  await page.getByRole("button", { name: "Opublikuj ofertę" }).click();
+  await expect(
+    page.getByRole("link", { name: "Analityk AI z pytaniami", exact: true }),
+  ).toBeVisible();
+  const job = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).jobs[0],
+    STORAGE_KEY,
+  );
+  expect(job.screeningQuestionIds).toEqual(["start-date", "portfolio"]);
+
+  await choose(page, "Anna Kowalska");
+  await page.goto(`/#/aplikuj/${job.slug}`);
+  const questions = page.getByRole("region", { name: "Pytania od pracodawcy" });
+  await expect(questions.getByRole("textbox")).toHaveCount(2);
+  await page
+    .getByLabel("Dlaczego pasujesz do tej roli?")
+    .fill("Analizowałam rozmowy z klientami i zbudowałam model priorytetyzacji zgłoszeń.");
+  const startAnswer = page.getByLabel("Kiedy możesz rozpocząć pracę?");
+  await startAnswer.fill("Od 1 lutego");
+  await page.getByRole("button", { name: "Zapisz szkic" }).click();
+  await page.reload();
+  await expect(startAnswer).toHaveValue("Od 1 lutego");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  const portfolio = page.getByLabel("Podaj link do portfolio, GitHuba lub próbek pracy.");
+  await expect(portfolio).toBeFocused();
+  await expect(portfolio).toHaveAttribute("aria-invalid", "true");
+  await expect(questions.getByRole("alert")).toHaveText("Odpowiedz na to pytanie.");
+  await expect(page).toHaveURL(new RegExp(`/aplikuj/${job.slug}$`));
+  await portfolio.fill("https://example.com/anna");
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/aplikacje/);
+  const record = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).applications.at(-1),
+    STORAGE_KEY,
+  );
+  expect(record.questionAnswers.map((x: { answer: string }) => x.answer)).toEqual([
+    "Od 1 lutego",
+    "https://example.com/anna",
+  ]);
+  await page.goto(`/#/app/aplikacje/${record.id}`);
+  const candidatePanel = page.getByRole("tabpanel", { name: "Odpowiedź", exact: true });
+  await expect(candidatePanel).toContainText("Kiedy możesz rozpocząć pracę?");
+  await expect(candidatePanel).toContainText("https://example.com/anna");
+
+  await choose(page, "Karolina Wiśniewska");
+  await page.goto(`/#/app/kandydaci/${record.id}`);
+  const employerPanel = page.getByRole("tabpanel", { name: "Odpowiedź", exact: true });
+  await expect(employerPanel.getByRole("heading", { name: "Pytania od pracodawcy" })).toBeVisible();
+  await expect(employerPanel).toContainText("Od 1 lutego");
+  await expect(employerPanel).toContainText("https://example.com/anna");
+  expect(errors).toEqual([]);
 });

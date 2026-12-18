@@ -9,6 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
+import {
+  MAX_SCREENING_ANSWER_LENGTH,
+  screeningQuestionLabel,
+  type ScreeningQuestionId,
+} from "@/features/jobs/screening-questions";
 import { usePrototype } from "./store";
 import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
@@ -239,6 +244,10 @@ export function ApplyPage() {
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
   const [answer, setAnswer] = useState(draft?.answer ?? "");
+  const questionIds: ScreeningQuestionId[] = job?.screeningQuestionIds ?? [];
+  const [questionAnswers, setQuestionAnswers] = useState<
+    Partial<Record<ScreeningQuestionId, string>>
+  >(() => Object.fromEntries((draft?.questionAnswers ?? []).map((x) => [x.questionId, x.answer])));
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -256,6 +265,11 @@ export function ApplyPage() {
   const answerLength = answer.trim().length;
   const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
   const consentInvalid = attempted && !consent;
+  const unansweredQuestions = questionIds.filter((id) => !questionAnswers[id]?.trim());
+  const questionAnswerList = questionIds.map((questionId) => ({
+    questionId,
+    answer: questionAnswers[questionId] ?? "",
+  }));
   if (!job) return <NotFound />;
   const existing = state.applications.find(
     (x) => x.jobId === job.id && x.candidateId === person.id,
@@ -277,11 +291,25 @@ export function ApplyPage() {
       answerInput.current?.focus();
       return;
     }
+    if (unansweredQuestions.length) {
+      document.getElementById(`screening-answer-${unansweredQuestions[0]}`)?.focus();
+      return;
+    }
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
     }
-    if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+    if (
+      run({
+        type: "submit",
+        jobId: job!.id,
+        notes,
+        generated,
+        answer,
+        questionAnswers: questionAnswerList,
+        consent,
+      })
+    ) {
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -352,6 +380,46 @@ export function ApplyPage() {
                 : `Minimum ${MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: ${answerLength}.`}
             </p>
           </section>
+          {questionIds.length > 0 && (
+            <section
+              className="application-form-section application-questions"
+              aria-labelledby="application-questions-title"
+            >
+              <h3 id="application-questions-title">Pytania od pracodawcy</h3>
+              <p className="application-help">
+                Odpowiedz na wszystkie pytania. Bez tego nie wyślesz aplikacji.
+              </p>
+              {questionIds.map((questionId) => {
+                const invalid = attempted && unansweredQuestions.includes(questionId);
+                const errorId = `screening-answer-${questionId}-error`;
+                return (
+                  <div key={questionId} className="application-question">
+                    <Field label={screeningQuestionLabel(questionId)}>
+                      <Input
+                        id={`screening-answer-${questionId}`}
+                        disabled={submitted}
+                        required
+                        maxLength={MAX_SCREENING_ANSWER_LENGTH}
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={invalid ? errorId : undefined}
+                        value={questionAnswers[questionId] ?? ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setQuestionAnswers((current) => ({ ...current, [questionId]: value }));
+                          setConsent(false);
+                        }}
+                      />
+                    </Field>
+                    {invalid && (
+                      <p id={errorId} role="alert" className="error-message">
+                        Odpowiedz na to pytanie.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
           <div className="application-form-section application-submit">
             <label className="application-consent">
               <Checkbox
@@ -387,7 +455,16 @@ export function ApplyPage() {
                 disabled={submitted}
                 variant="outline"
                 onClick={() => {
-                  if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+                  if (
+                    run({
+                      type: "draft",
+                      jobId: job.id,
+                      notes,
+                      generated,
+                      answer,
+                      questionAnswers: questionAnswerList,
+                    })
+                  )
                     setMessage("Szkic został zapisany.");
                 }}
               >

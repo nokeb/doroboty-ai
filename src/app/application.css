@@ -299,3 +299,15 @@
   background: var(--gui-color-1);
   color: var(--gui-text);
 }
+.application-questions {
+  display: grid;
+  gap: var(--gui-space-s);
+}
+.application-questions h3,
+.application-questions > .application-help {
+  margin-bottom: 0;
+}
+.application-question {
+  display: grid;
+  gap: var(--gui-space-xxs);
+}

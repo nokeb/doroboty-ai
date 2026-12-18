@@ -24,7 +24,15 @@ export function ApplicationRecord({
 }: {
   application: Pick<
     Application,
-    "candidateId" | "candidateName" | "jobTitle" | "stage" | "answer" | "cv" | "score" | "summary"
+    | "candidateId"
+    | "candidateName"
+    | "jobTitle"
+    | "stage"
+    | "answer"
+    | "questionAnswers"
+    | "cv"
+    | "score"
+    | "summary"
   >;
   companyName: string;
   audience: "candidate" | "employer";
@@ -75,6 +83,22 @@ export function ApplicationRecord({
                 <>
                   <h3>Przesłana aplikacja</h3>
                   <p>{application.answer}</p>
+                  {application.questionAnswers.length > 0 && (
+                    <section
+                      className="record-question-answers"
+                      aria-labelledby="record-questions-heading"
+                    >
+                      <h3 id="record-questions-heading">Pytania od pracodawcy</h3>
+                      <dl className="record-question-list">
+                        {application.questionAnswers.map((item) => (
+                          <div key={item.questionId}>
+                            <dt>{item.question}</dt>
+                            <dd>{item.answer}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  )}
                 </>
               ),
             },

@@ -1,0 +1,37 @@
+FEATURES.md
+  s_3b3e5e26697c01::t_0e370d31feb1f5 39,51
+docs/tasks/screening-questions.md
+  s_3b3e5e26697c01::t_4a82c868fe85a9 28-45
+src/app/application.css
+  s_3b3e5e26697c01::t_cd0b558733b7ba 314-326
+src/app/workspace.css
+  s_3b3e5e26697c01::t_d86ebf20de17c5 1053-1054,1092-1103
+src/features/jobs/screening-questions.ts
+  s_3b3e5e26697c01::t_fd855b084140ab 1-6,8-48,57,60-70
+src/features/prototype/employer.tsx
+  s_3b3e5e26697c01::t_72529cfa1b16f0 241-279
+src/features/prototype/model.test.ts
+  s_3b3e5e26697c01::t_d2dd011f668052 3,148-149,155,161-166,170-171,173-177,179-180,193-194,199,208-210,218,229-230,239-241,244-246,256-257,263,266,282-304
+src/features/prototype/model.ts
+  s_3b3e5e26697c01::t_93a63697ec16e3 6,9,11,64,66-69,81-82,146,169-177,361-365
+src/features/prototype/workspace.tsx
+  s_3b3e5e26697c01::t_2aca2d2d0e32b3 14-15,269-273,395-396,400-401,404-405,411,420-432
+tests/e2e/prototype.spec.ts
+  s_3b3e5e26697c01::t_4378f9356ddfe3 1000,1005-1011,1021-1032,1034-1036,1038-1040,1042-1044,1054,1063-1064,1067-1070,1073-1077,1079,1089-1090,1094-1095,1101-1102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "483220562af4845ebcf8d609e94c4cef46053925",
+  "prompts": {},
+  "sessions": {
+    "s_3b3e5e26697c01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0607d54-a7c8-4da4-9830-413c30c92a94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Radosław Bekanowski <radoslaw.bekanowski@comarch.com>"
+    }
+  }
+}

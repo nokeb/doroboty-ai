@@ -309,6 +309,7 @@
 .fit-questions-header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 16px;
   padding: 16px 20px;
@@ -323,6 +324,11 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--pp-muted);
+}
+/* Text needs ~18rem for the one-line serif title; with less room the pill wraps below it. */
+.fit-questions-header > div {
+  flex: 1 1 18rem;
+  min-width: 0;
 }
 .fit-questions-progress {
   flex: none;
@@ -378,6 +384,16 @@
   margin-top: 4px;
   font-size: 15px;
   line-height: 1.7;
+}
+/* Read-only answer in the candidate's record, framed like the form's textarea. */
+.fit-question-answer {
+  margin-top: 4px;
+  padding: var(--gui-space-s);
+  border: 1px solid var(--gui-edge);
+  border-radius: var(--gui-radius-s);
+  background: var(--gui-control);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .fit-question-help {
   font-size: 12px;

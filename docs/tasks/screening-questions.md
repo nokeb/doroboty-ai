@@ -95,3 +95,19 @@ On the submitted-application page the questions and answers ran together (same 1
 
 - `ApplicationRecord` renders `article.record-qa` cards; styles moved to `records.css` (old `.record-question-*` removed). Margin headings went from 28px to 26px with `overflow-wrap: normal`, which fixed „Podsumowanie” breaking mid-word.
 - Measured in the browser: main answer and card answers 16px/28px, titles 15px/600, question text and captions 13px/20.8px; at 375px both answers are 14px and there is no horizontal overflow. An older-catalog answer rendered with its stored text as the title. The e2e journey now checks the employer heading and card contents; it remains unexecuted without Chromium.
+
+## Iteration 6: candidate record mirrors the apply form
+
+### Intent
+
+In „Moje aplikacje” the candidate saw the employer-style cards. The user wants the candidate to see the additional questions in the same form as when filling in the application, read-only.
+
+### Acceptance criteria
+
+- The candidate's record shows the „Opowiedz o sobie więcej” block: pink header, „{n} pytania od {firma} dopasowane do tej oferty.” (no call to answer), a „Wysłano {n} z {n}” pill, numbered rows with title, check icon and full question, and the answer as text in a frame styled like the form field (no counter, no editable control).
+- The employer view keeps the „Dodatkowe pytania” cards. The apply form looks and behaves as before.
+
+### Implementation and verification
+
+- Extracted `FitQuestionsBlock` (`src/features/prototype/fit-questions.tsx`), used by `ApplyPage` (textarea rows with labels and help) and `ApplicationRecord` for the candidate (read-only rows). `records.css` shields the block from the reading-sheet `p`/`h3` rules; answers keep the sheet's 16/1.75 (14px on phones). The header text now takes at least 18rem, so in narrower sheets the pill wraps below instead of breaking the title.
+- Browser check: candidate record with 3 rows and „Wysłano 3 z 3”, caption 13px, titles 15px/600, questions 13px, answers 16px/28px, no cards; 375px without horizontal overflow; an older-catalog answer shows its stored text as the title; the apply form still shows „0 z 3 gotowe”, label association and focus/inline errors; the employer still sees 3 cards. The e2e journey asserts the candidate block (unexecuted without Chromium).

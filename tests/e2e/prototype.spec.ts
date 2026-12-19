@@ -1101,6 +1101,15 @@ test("employer fit questions are required in the application and shown to both s
   ).toBeVisible();
   await expect(candidatePanel).toContainText(ownWorkQuestion);
   await expect(candidatePanel).toContainText(toolsAnswer);
+  // The candidate's record repeats the apply form's block, read-only.
+  await expect(candidatePanel.locator(".fit-questions-progress")).toHaveText("Wysłano 2 z 2");
+  await expect(candidatePanel).toContainText("2 pytania od BrightLabs dopasowane do tej oferty.");
+  await expect(candidatePanel.locator(".fit-question-answer")).toHaveText([
+    ownWorkAnswer,
+    toolsAnswer,
+  ]);
+  await expect(candidatePanel.getByRole("article")).toHaveCount(0);
+  await expect(candidatePanel.getByRole("textbox")).toHaveCount(0);
 
   await choose(page, "Karolina Wiśniewska");
   await page.goto(`/#/app/kandydaci/${record.id}`);

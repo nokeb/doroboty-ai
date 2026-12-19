@@ -4,10 +4,14 @@ import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
 import { isScreeningQuestionId, screeningQuestionTitle } from "@/features/jobs/screening-questions";
 import { CvAttachment } from "./cv-attachment";
+import { FitQuestionsBlock } from "./fit-questions";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
 
 type RecordEvent = { stage: Stage; at: string; note?: string };
+/** Catalog questions get their short title; older snapshots show the stored text only. */
+const catalogTitle = (questionId: string) =>
+  isScreeningQuestionId(questionId) ? screeningQuestionTitle(questionId) : null;
 const dateFormat = new Intl.DateTimeFormat("pl-PL", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -84,43 +88,60 @@ export function ApplicationRecord({
                 <>
                   <h3>Przesłana aplikacja</h3>
                   <p>{application.answer}</p>
-                  {application.questionAnswers.length > 0 && (
-                    <section
-                      className="record-section record-qa-section"
-                      aria-labelledby="record-questions-heading"
-                    >
-                      <h3 id="record-questions-heading">
-                        {candidate ? "Opowiedz o sobie więcej" : "Dodatkowe pytania"}
-                      </h3>
-                      <div className="record-qa-list">
-                        {application.questionAnswers.map((item, index) => {
-                          // Catalog questions get their short title; older snapshots show the stored text only.
-                          const title = isScreeningQuestionId(item.questionId)
-                            ? screeningQuestionTitle(item.questionId)
-                            : null;
-                          const titleId = `record-qa-${item.questionId}`;
-                          return (
-                            <article
-                              key={item.questionId}
-                              className="record-qa"
-                              aria-labelledby={titleId}
-                            >
-                              <div className="record-qa-head">
-                                <span className="record-qa-number" aria-hidden="true">
-                                  {String(index + 1).padStart(2, "0")}
-                                </span>
-                                <h4 id={titleId} className="record-qa-title">
-                                  {title ?? item.question}
-                                </h4>
-                              </div>
-                              {title && <p className="record-qa-question">{item.question}</p>}
-                              <p className="record-qa-answer">{item.answer}</p>
-                            </article>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  )}
+                  {application.questionAnswers.length > 0 &&
+                    (candidate ? (
+                      <section
+                        className="record-section record-fit-section"
+                        aria-labelledby="record-questions-heading"
+                      >
+                        <FitQuestionsBlock
+                          headingId="record-questions-heading"
+                          caption={`${application.questionAnswers.length} ${application.questionAnswers.length === 1 ? "pytanie" : "pytania"} od ${companyName} dopasowane do tej oferty.`}
+                          badge={`Wysłano ${application.questionAnswers.length} z ${application.questionAnswers.length}`}
+                          rows={application.questionAnswers.map((item) => {
+                            const title = catalogTitle(item.questionId);
+                            return {
+                              key: item.questionId,
+                              title: title ?? item.question,
+                              question: title ? item.question : undefined,
+                              ready: true,
+                              field: <p className="fit-question-answer">{item.answer}</p>,
+                            };
+                          })}
+                        />
+                      </section>
+                    ) : (
+                      <section
+                        className="record-section record-qa-section"
+                        aria-labelledby="record-questions-heading"
+                      >
+                        <h3 id="record-questions-heading">Dodatkowe pytania</h3>
+                        <div className="record-qa-list">
+                          {application.questionAnswers.map((item, index) => {
+                            const title = catalogTitle(item.questionId);
+                            const titleId = `record-qa-${item.questionId}`;
+                            return (
+                              <article
+                                key={item.questionId}
+                                className="record-qa"
+                                aria-labelledby={titleId}
+                              >
+                                <div className="record-qa-head">
+                                  <span className="record-qa-number" aria-hidden="true">
+                                    {String(index + 1).padStart(2, "0")}
+                                  </span>
+                                  <h4 id={titleId} className="record-qa-title">
+                                    {title ?? item.question}
+                                  </h4>
+                                </div>
+                                {title && <p className="record-qa-question">{item.question}</p>}
+                                <p className="record-qa-answer">{item.answer}</p>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ))}
                 </>
               ),
             },

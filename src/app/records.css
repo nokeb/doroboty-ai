@@ -119,6 +119,23 @@
   border-radius: var(--pp-radius-small);
   background: var(--pp-surface);
 }
+/* The candidate's fit block keeps the apply form's own type; reading-sheet p/h3 rules must not leak in. */
+.record-reading .record-fit-section {
+  margin-top: 24px;
+  padding-bottom: 0;
+}
+.record-reading .fit-questions-header h3 {
+  margin-bottom: 4px;
+}
+.record-reading .fit-questions-header p {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+}
+.record-reading .fit-question-answer {
+  font-size: 16px;
+  line-height: 1.75;
+}
 .record-footer {
   padding-top: 20px;
   border-top: 1px solid #d8d5d1;
@@ -365,6 +382,9 @@
   .record-reading p {
     font-size: 14px;
     line-height: 1.75;
+  }
+  .record-reading .fit-question-answer {
+    font-size: 14px;
   }
   .record-actions {
     flex-direction: column;

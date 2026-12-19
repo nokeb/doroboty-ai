@@ -1,0 +1,33 @@
+FEATURES.md
+  s_3b3e5e26697c01::t_56b20cf80e5946 9-80
+docs/tasks/screening-questions.md
+  s_3b3e5e26697c01::t_39bb2fd65f44f6 98-113
+src/app/application.css
+  s_3b3e5e26697c01::t_bfda2ab6363f7f 312,328-332,388-397
+src/app/records.css
+  s_3b3e5e26697c01::t_92cd0afde5cfda 122-138,386-388
+src/features/prototype/application-record.tsx
+  s_3b3e5e26697c01::t_4ffa3ad38955c8 7,12-14,91-144
+src/features/prototype/workspace.tsx
+  s_3b3e5e26697c01::t_0669896b8f11c5 26,395-399,404-441,443
+tests/e2e/prototype.spec.ts
+  s_3b3e5e26697c01::t_203dc800419f59 1104-1112
+src/features/prototype/fit-questions.tsx
+  s_3b3e5e26697c01::t_874ecffdf1b443 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "89ca89efdaa92f991ca91c1d190b93acea7a2844",
+  "prompts": {},
+  "sessions": {
+    "s_3b3e5e26697c01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0607d54-a7c8-4da4-9830-413c30c92a94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Radosław Bekanowski <radoslaw.bekanowski@comarch.com>"
+    }
+  }
+}

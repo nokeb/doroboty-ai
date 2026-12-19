@@ -11,7 +11,8 @@ import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import {
   MAX_SCREENING_ANSWER_LENGTH,
-  screeningQuestionLabel,
+  MIN_SCREENING_ANSWER_LENGTH,
+  screeningQuestionText,
   type ScreeningQuestionId,
 } from "@/features/jobs/screening-questions";
 import { usePrototype } from "./store";
@@ -265,7 +266,11 @@ export function ApplyPage() {
   const answerLength = answer.trim().length;
   const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
   const consentInvalid = attempted && !consent;
-  const unansweredQuestions = questionIds.filter((id) => !questionAnswers[id]?.trim());
+  const questionAnswerLength = (questionId: ScreeningQuestionId) =>
+    (questionAnswers[questionId] ?? "").trim().length;
+  const unansweredQuestions = questionIds.filter(
+    (questionId) => questionAnswerLength(questionId) < MIN_SCREENING_ANSWER_LENGTH,
+  );
   const questionAnswerList = questionIds.map((questionId) => ({
     questionId,
     answer: questionAnswers[questionId] ?? "",
@@ -387,21 +392,23 @@ export function ApplyPage() {
             >
               <h3 id="application-questions-title">Pytania od pracodawcy</h3>
               <p className="application-help">
-                Odpowiedz na wszystkie pytania. Bez tego nie wyślesz aplikacji.
+                Pracodawca chce lepiej poznać Twoje doświadczenie w kontekście tej oferty. Odpowiedz
+                na wszystkie pytania, inaczej nie wyślesz aplikacji.
               </p>
               {questionIds.map((questionId) => {
                 const invalid = attempted && unansweredQuestions.includes(questionId);
-                const errorId = `screening-answer-${questionId}-error`;
+                const length = questionAnswerLength(questionId);
+                const helpId = `screening-answer-${questionId}-help`;
                 return (
                   <div key={questionId} className="application-question">
-                    <Field label={screeningQuestionLabel(questionId)}>
-                      <Input
+                    <Field label={screeningQuestionText(questionId)}>
+                      <Textarea
                         id={`screening-answer-${questionId}`}
                         disabled={submitted}
                         required
                         maxLength={MAX_SCREENING_ANSWER_LENGTH}
                         aria-invalid={invalid || undefined}
-                        aria-describedby={invalid ? errorId : undefined}
+                        aria-describedby={helpId}
                         value={questionAnswers[questionId] ?? ""}
                         onChange={(e) => {
                           const value = e.target.value;
@@ -410,11 +417,19 @@ export function ApplyPage() {
                         }}
                       />
                     </Field>
-                    {invalid && (
-                      <p id={errorId} role="alert" className="error-message">
-                        Odpowiedz na to pytanie.
-                      </p>
-                    )}
+                    <p
+                      id={helpId}
+                      role={invalid ? "alert" : undefined}
+                      className={
+                        invalid
+                          ? "error-message application-question-help"
+                          : "application-question-help text-muted-foreground"
+                      }
+                    >
+                      {invalid
+                        ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_SCREENING_ANSWER_LENGTH} znaków (obecnie: ${length}).`
+                        : `Minimum ${MIN_SCREENING_ANSWER_LENGTH} znaków. Obecnie: ${length}.`}
+                    </p>
                   </div>
                 );
               })}

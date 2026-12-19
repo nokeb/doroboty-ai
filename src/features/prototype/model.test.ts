@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  screeningQuestionLabel,
+  screeningQuestionText,
   type ScreeningQuestionId,
 } from "@/features/jobs/screening-questions";
 import { initialState, jobSchema, transition, stateSchema, type State } from "./model";
@@ -145,27 +145,39 @@ describe("coherent browser scenario", () => {
 });
 describe("screening questions", () => {
   const answer = "Approved application with sufficient context.";
+  const toolsAnswer = "Figma, Miro i SQL na co dzień od trzech lat.";
+  const ownAnswer = "  Samodzielnie poprowadziłam badania i wdrożenie automatyzacji.  ";
   function withQuestions(ids: ScreeningQuestionId[]) {
     const s = as(initialState(), "employer-brightlabs");
     const job = { ...s.jobs[0], screeningQuestionIds: ids };
     return as(transition(s, { type: "publish", job }), "candidate-anna");
   }
-  it("limits the catalog selection to three unique questions", () => {
+  it("limits the catalog selection to three unique questions and drops unknown ids", () => {
     const job = initialState().jobs[0];
     expect(job.screeningQuestionIds).toEqual([]);
     expect(
       jobSchema.safeParse({
         ...job,
-        screeningQuestionIds: ["start-date", "portfolio", "notice-period", "english-level"],
+        screeningQuestionIds: [
+          "independent-work",
+          "supporting-others",
+          "tools-methods",
+          "lesson-learned",
+        ],
       }).success,
     ).toBe(false);
     expect(
-      jobSchema.safeParse({ ...job, screeningQuestionIds: ["start-date", "start-date"] }).success,
+      jobSchema.safeParse({ ...job, screeningQuestionIds: ["tools-methods", "tools-methods"] })
+        .success,
     ).toBe(false);
-    expect(jobSchema.safeParse({ ...job, screeningQuestionIds: ["unknown"] }).success).toBe(false);
+    const earlierCatalog = jobSchema.parse({
+      ...job,
+      screeningQuestionIds: ["start-date", "tools-methods", "portfolio"],
+    });
+    expect(earlierCatalog.screeningQuestionIds).toEqual(["tools-methods"]);
   });
-  it("requires an answer to every question before submission", () => {
-    const s = withQuestions(["start-date", "portfolio"]);
+  it("requires a 20-character answer to every question before submission", () => {
+    const s = withQuestions(["independent-work", "tools-methods"]);
     const base = { type: "submit" as const, jobId: s.jobs[0].id, notes: "", generated: "" };
     expect(() => transition(s, { ...base, answer, consent: true }, time)).toThrow(
       "Odpowiedz na wszystkie pytania",
@@ -178,13 +190,13 @@ describe("screening questions", () => {
           answer,
           consent: true,
           questionAnswers: [
-            { questionId: "start-date", answer: "Od zaraz" },
-            { questionId: "portfolio", answer: "   " },
+            { questionId: "independent-work", answer: ownAnswer },
+            { questionId: "tools-methods", answer: "  Figma i SQL      " },
           ],
         },
         time,
       ),
-    ).toThrow("Odpowiedz na wszystkie pytania");
+    ).toThrow("min. 20 znaków");
     expect(() =>
       transition(
         s,
@@ -193,9 +205,9 @@ describe("screening questions", () => {
           answer,
           consent: true,
           questionAnswers: [
-            { questionId: "start-date", answer: "Od zaraz" },
-            { questionId: "portfolio", answer: "https://example.com" },
-            { questionId: "notice-period", answer: "1 miesiąc" },
+            { questionId: "independent-work", answer: ownAnswer },
+            { questionId: "tools-methods", answer: toolsAnswer },
+            { questionId: "lesson-learned", answer: toolsAnswer },
           ],
         },
         time,
@@ -203,7 +215,7 @@ describe("screening questions", () => {
     ).toThrow("spoza tej oferty");
   });
   it("stores a snapshot of questions and answers that survives later job edits", () => {
-    let s = withQuestions(["portfolio", "start-date"]);
+    let s = withQuestions(["tools-methods", "independent-work"]);
     s = transition(
       s,
       {
@@ -214,8 +226,8 @@ describe("screening questions", () => {
         answer,
         consent: true,
         questionAnswers: [
-          { questionId: "start-date", answer: "  Od 1 lutego  " },
-          { questionId: "portfolio", answer: "https://example.com/anna" },
+          { questionId: "independent-work", answer: ownAnswer },
+          { questionId: "tools-methods", answer: toolsAnswer },
         ],
       },
       time,
@@ -224,14 +236,14 @@ describe("screening questions", () => {
     const app = s.applications.at(-1)!;
     expect(app.questionAnswers).toEqual([
       {
-        questionId: "portfolio",
-        question: screeningQuestionLabel("portfolio"),
-        answer: "https://example.com/anna",
+        questionId: "tools-methods",
+        question: screeningQuestionText("tools-methods"),
+        answer: toolsAnswer,
       },
       {
-        questionId: "start-date",
-        question: screeningQuestionLabel("start-date"),
-        answer: "Od 1 lutego",
+        questionId: "independent-work",
+        question: screeningQuestionText("independent-work"),
+        answer: ownAnswer.trim(),
       },
     ]);
     const employer = as(s, "employer-brightlabs");
@@ -241,17 +253,17 @@ describe("screening questions", () => {
     });
     expect(edited.applications.at(-1)?.questionAnswers).toEqual(app.questionAnswers);
   });
-  it("keeps draft answers and parses older saved state without the new fields", () => {
-    const s = transition(withQuestions(["start-date"]), {
+  it("keeps draft answers and parses saved state from earlier versions", () => {
+    const s = transition(withQuestions(["key-requirement"]), {
       type: "draft",
       jobId: initialState().jobs[0].id,
       notes: "",
       generated: "",
       answer: "Draft",
-      questionAnswers: [{ questionId: "start-date", answer: "Za miesiąc" }],
+      questionAnswers: [{ questionId: "key-requirement", answer: "Szkic" }],
     });
     expect(s.drafts[0].questionAnswers).toEqual([
-      { questionId: "start-date", answer: "Za miesiąc" },
+      { questionId: "key-requirement", answer: "Szkic" },
     ]);
     const legacy = JSON.parse(JSON.stringify(initialState()));
     delete legacy.jobs[0].screeningQuestionIds;
@@ -267,5 +279,28 @@ describe("screening questions", () => {
     expect(parsed.jobs[0].screeningQuestionIds).toEqual([]);
     expect(parsed.applications[0].questionAnswers).toEqual([]);
     expect(parsed.drafts[0].questionAnswers).toEqual([]);
+    // Saves from the first, short-answer catalog keep loading.
+    const firstCatalog = JSON.parse(JSON.stringify(initialState()));
+    firstCatalog.jobs[1].screeningQuestionIds = ["start-date", "portfolio"];
+    firstCatalog.applications[0].questionAnswers = [
+      { questionId: "start-date", question: "Kiedy możesz rozpocząć pracę?", answer: "Od zaraz" },
+    ];
+    firstCatalog.drafts.push({
+      candidateId: "candidate-anna",
+      jobId: firstCatalog.jobs[1].id,
+      notes: "",
+      generated: "",
+      answer: "",
+      questionAnswers: [
+        { questionId: "portfolio", answer: "https://example.com" },
+        { questionId: "tools-methods", answer: "Figma" },
+      ],
+    });
+    const migrated = stateSchema.parse(firstCatalog);
+    expect(migrated.jobs[1].screeningQuestionIds).toEqual([]);
+    expect(migrated.applications[0].questionAnswers[0].answer).toBe("Od zaraz");
+    expect(migrated.drafts[0].questionAnswers).toEqual([
+      { questionId: "tools-methods", answer: "Figma" },
+    ]);
   });
 });

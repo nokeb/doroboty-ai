@@ -25,3 +25,21 @@ Let an employer attach up to three extra questions to a job offer, chosen from a
 ## Separate review
 
 Reviewed the full diff: schema defaults for legacy data, submit validation order (main answer → questions → consent), draft round-trip, snapshot ownership and both record views. No issue requiring a product change was found. `git diff --check` passed. No new runtime dependencies, external requests or theme tokens. No merge, push or human approval is claimed.
+
+## Iteration 2: fit-focused catalog
+
+### Intent
+
+The first catalog asked logistics questions (start date, portfolio, salary). The questions should instead verify the candidate's fit for the specific offer, in addition to "Dlaczego pasujesz do tej roli?". The catalog was agreed with the user before implementation.
+
+### Acceptance criteria
+
+- Catalog of 7 descriptive questions, each with a short recruiter-facing title and the full candidate-facing question: independent work and results, supporting others (and the limits of that support), tools and methods, hardest problem and own decisions, one key requirement with an example, gaps against requirements, lesson from a setback.
+- In the job editor the fieldset sits directly below "Opis oferty", before taxonomy, location and salary. Each option shows the title (checkbox name) and the question (description).
+- Candidates answer in multi-line fields with a live count; answers need at least 20 characters after trimming (max 1000). The domain operation enforces the same minimum.
+- Saves from the first catalog keep loading: unknown ids are dropped from jobs and drafts; submitted snapshots keep their original question text and answers.
+
+### Implementation and verification
+
+- `screening-questions.ts` now exports `{ id, title, question }`, `screeningQuestionTitle/Text`, `isScreeningQuestionId` and `MIN_SCREENING_ANSWER_LENGTH = 20`. `jobSchema`/`draftSchema` preprocess unknown ids away; the application snapshot stores `questionId` as a plain id.
+- Unit tests updated for the new catalog, the 20-character minimum and loading saves from the first catalog (31 tests pass). The Playwright journey was rewritten for the new titles, editor order and short-answer error; it remains unexecuted because Chromium is not provisioned.

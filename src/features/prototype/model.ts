@@ -3,10 +3,12 @@ import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
 import {
+  isScreeningQuestionId,
   MAX_SCREENING_ANSWER_LENGTH,
   MAX_SCREENING_QUESTIONS,
+  MIN_SCREENING_ANSWER_LENGTH,
   screeningQuestionIds,
-  screeningQuestionLabel,
+  screeningQuestionText,
 } from "@/features/jobs/screening-questions";
 
 const id = z
@@ -59,9 +61,12 @@ export const jobSchema = z
     verificationStatus: z.enum(["unverified", "editorial", "employer_verified"]),
     sourceBrief: text.optional(),
     generatedDescription: text.optional(),
+    // Ids removed from the catalog (e.g. saves from an earlier catalog) are dropped on load.
     screeningQuestionIds: z
-      .array(z.enum(screeningQuestionIds))
-      .max(MAX_SCREENING_QUESTIONS)
+      .preprocess(
+        (value) => (Array.isArray(value) ? value.filter(isScreeningQuestionId) : value),
+        z.array(z.enum(screeningQuestionIds)).max(MAX_SCREENING_QUESTIONS),
+      )
       .default([]),
   })
   .refine(
@@ -73,6 +78,8 @@ export const jobSchema = z
     path: ["screeningQuestionIds"],
     message: "Screening questions must be unique",
   });
+// Snapshot answers keep a minimum of 1 so applications from the earlier short-answer catalog stay valid;
+// the 20-character minimum is enforced on submission.
 const screeningAnswer = z.string().trim().min(1).max(MAX_SCREENING_ANSWER_LENGTH);
 const questionAnswerInput = z.object({
   questionId: z.enum(screeningQuestionIds),
@@ -136,7 +143,7 @@ const applicationSchema = z.object({
   questionAnswers: z
     .array(
       z.object({
-        questionId: z.enum(screeningQuestionIds),
+        questionId: id,
         question: shortText,
         answer: screeningAnswer,
       }),
@@ -159,7 +166,15 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
-  questionAnswers: z.array(questionAnswerInput).max(MAX_SCREENING_QUESTIONS).default([]),
+  questionAnswers: z
+    .preprocess(
+      (value) =>
+        Array.isArray(value)
+          ? value.filter((x: { questionId?: unknown }) => isScreeningQuestionId(x?.questionId))
+          : value,
+      z.array(questionAnswerInput).max(MAX_SCREENING_QUESTIONS),
+    )
+    .default([]),
 });
 export const stateSchema = z
   .object({
@@ -343,8 +358,11 @@ export function transition(
       fail("Odpowiedź dotyczy pytania spoza tej oferty.");
     const questionAnswers = job.screeningQuestionIds.map((questionId) => {
       const answer = provided.find((x) => x.questionId === questionId)?.answer.trim() ?? "";
-      if (!answer) fail("Odpowiedz na wszystkie pytania pracodawcy.");
-      return { questionId, question: screeningQuestionLabel(questionId), answer };
+      if (answer.length < MIN_SCREENING_ANSWER_LENGTH)
+        fail(
+          `Odpowiedz na wszystkie pytania pracodawcy (min. ${MIN_SCREENING_ANSWER_LENGTH} znaków).`,
+        );
+      return { questionId, question: screeningQuestionText(questionId), answer };
     });
     s.applications.push(
       applicationSchema.parse({

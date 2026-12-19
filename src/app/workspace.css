@@ -1050,8 +1050,8 @@ code {
   min-width: 0;
   margin: 0;
   border: 0;
-  border-top: 1px solid var(--pp-line);
-  padding: var(--gui-space-m) 0 0;
+  border-block: 1px solid var(--pp-line);
+  padding: var(--gui-space-m) 0;
 }
 /* Float keeps the legend inside the content box instead of on the fieldset border. */
 .screening-picker legend {
@@ -1088,6 +1088,18 @@ code {
 .screening-option[data-disabled] {
   color: var(--gui-text-muted-accessible);
   cursor: not-allowed;
+}
+.screening-option-text {
+  display: grid;
+  gap: 2px;
+}
+.screening-option-title {
+  font-weight: 600;
+}
+.screening-option-question {
+  font-size: var(--gui-text-xs);
+  line-height: 1.6;
+  color: var(--gui-text-muted-accessible);
 }
 
 /* Submitted application: employer questions and candidate answers. */

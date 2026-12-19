@@ -238,6 +238,45 @@ export function EmployerJobEditor() {
             }}
           />
         </Field>
+        <fieldset className="screening-picker" aria-describedby="screening-picker-help">
+          <legend>Dodatkowe pytania do kandydatów</legend>
+          <p id="screening-picker-help" className="screening-picker-help">
+            Opcjonalnie wybierz do {MAX_SCREENING_QUESTIONS} pytań, które pomogą sprawdzić
+            dopasowanie kandydata do tej oferty. Kandydat odpowie na nie przed wysłaniem aplikacji.
+          </p>
+          <ul className="screening-picker-list">
+            {screeningQuestions.map((question) => {
+              const checked = selectedQuestions.includes(question.id);
+              const unavailable = !checked && questionLimitReached;
+              return (
+                <li key={question.id}>
+                  <label className="screening-option" data-disabled={unavailable || undefined}>
+                    <Checkbox
+                      checked={checked}
+                      disabled={unavailable}
+                      onCheckedChange={(value) => toggleQuestion(question.id, value)}
+                      aria-label={question.title}
+                      aria-describedby={`screening-option-${question.id}`}
+                    />
+                    <span className="screening-option-text">
+                      <span className="screening-option-title">{question.title}</span>
+                      <span
+                        id={`screening-option-${question.id}`}
+                        className="screening-option-question"
+                      >
+                        {question.question}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="screening-picker-count" aria-live="polite">
+            Wybrano: {selectedQuestions.length} z {MAX_SCREENING_QUESTIONS}
+            {questionLimitReached && ". Odznacz pytanie, aby wybrać inne."}
+          </p>
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           {(
             [
@@ -272,36 +311,6 @@ export function EmployerJobEditor() {
             <Input name="salaryMax" type="number" min="0" defaultValue={existing?.salaryMax} />
           </Field>
         </div>
-        <fieldset className="screening-picker" aria-describedby="screening-picker-help">
-          <legend>Dodatkowe pytania do kandydatów</legend>
-          <p id="screening-picker-help" className="screening-picker-help">
-            Opcjonalnie wybierz do {MAX_SCREENING_QUESTIONS} pytań z katalogu. Kandydat odpowie na
-            nie przed wysłaniem aplikacji.
-          </p>
-          <ul className="screening-picker-list">
-            {screeningQuestions.map((question) => {
-              const checked = selectedQuestions.includes(question.id);
-              const unavailable = !checked && questionLimitReached;
-              return (
-                <li key={question.id}>
-                  <label className="screening-option" data-disabled={unavailable || undefined}>
-                    <Checkbox
-                      checked={checked}
-                      disabled={unavailable}
-                      onCheckedChange={(value) => toggleQuestion(question.id, value)}
-                      aria-label={question.label}
-                    />
-                    <span>{question.label}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="screening-picker-count" aria-live="polite">
-            Wybrano: {selectedQuestions.length} z {MAX_SCREENING_QUESTIONS}
-            {questionLimitReached && ". Odznacz pytanie, aby wybrać inne."}
-          </p>
-        </fieldset>
         <label className="flex items-start gap-3">
           <Checkbox
             checked={approved}

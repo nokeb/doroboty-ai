@@ -997,11 +997,18 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   );
 });
 
-test("employer screening questions are required in the application and shown to both sides", async ({
+test("employer fit questions are required in the application and shown to both sides", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const ownWorkQuestion =
+    "Opisz konkretne zadania związane z tą ofertą, które wykonywałeś/aś samodzielnie. Jakie efekty osiągnąłeś/aś?";
+  const toolsQuestion =
+    "Z jakich narzędzi, technologii lub metod korzystałeś/aś przy zadaniach podobnych do tych z oferty? Jak długo i w jakim zakresie?";
+  const ownWorkAnswer =
+    "Samodzielnie zbudowałam model priorytetyzacji zgłoszeń, skracając obsługę o 30%.";
+  const toolsAnswer = "SQL, Python i Metabase codziennie od trzech lat w analizie rozmów.";
   await choose(page, "Karolina Wiśniewska");
   await page.getByRole("link", { name: "Dodaj ofertę", exact: true }).click();
   await page.getByLabel("Nazwa stanowiska").fill("Analityk AI z pytaniami");
@@ -1011,24 +1018,30 @@ test("employer screening questions are required in the application and shown to 
   await page.getByRole("button", { name: "Przygotuj opis z AI" }).click();
   await page.getByRole("button", { name: "Użyj propozycji" }).click();
   const picker = page.getByRole("group", { name: "Dodatkowe pytania do kandydatów" });
-  await expect(picker.getByRole("checkbox")).toHaveCount(8);
+  // The picker follows the description and precedes the taxonomy fields.
+  const order = await page.evaluate(() => {
+    const description = document.querySelector("textarea[minlength='30']")!;
+    const fieldset = document.querySelector(".screening-picker")!;
+    const category = document.querySelector("[aria-label='Kategoria']")!;
+    return [
+      description.compareDocumentPosition(fieldset) & Node.DOCUMENT_POSITION_FOLLOWING,
+      fieldset.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ];
+  });
+  expect(order.every(Boolean)).toBe(true);
+  await expect(picker.getByRole("checkbox")).toHaveCount(7);
   await expect(picker).toContainText("Wybrano: 0 z 3");
-  const startDate = picker.getByRole("checkbox", { name: "Kiedy możesz rozpocząć pracę?" });
-  await startDate.focus();
+  await expect(picker).toContainText(toolsQuestion);
+  const ownWork = picker.getByRole("checkbox", { name: "Samodzielne zadania i efekty" });
+  await ownWork.focus();
   await page.keyboard.press("Space");
-  await expect(startDate).toBeChecked();
-  await picker
-    .getByRole("checkbox", { name: "Podaj link do portfolio, GitHuba lub próbek pracy." })
-    .check();
-  await picker.getByRole("checkbox", { name: "Jaki masz okres wypowiedzenia?" }).check();
+  await expect(ownWork).toBeChecked();
+  await picker.getByRole("checkbox", { name: "Narzędzia i metody" }).check();
+  await picker.getByRole("checkbox", { name: "Lekcja z niepowodzenia" }).check();
   await expect(picker).toContainText("Wybrano: 3 z 3");
-  await expect(
-    picker.getByRole("checkbox", { name: "Jakie są Twoje oczekiwania finansowe?" }),
-  ).toBeDisabled();
-  await picker.getByRole("checkbox", { name: "Jaki masz okres wypowiedzenia?" }).uncheck();
-  await expect(
-    picker.getByRole("checkbox", { name: "Jakie są Twoje oczekiwania finansowe?" }),
-  ).toBeEnabled();
+  await expect(picker.getByRole("checkbox", { name: "Kluczowe wymaganie" })).toBeDisabled();
+  await picker.getByRole("checkbox", { name: "Lekcja z niepowodzenia" }).uncheck();
+  await expect(picker.getByRole("checkbox", { name: "Kluczowe wymaganie" })).toBeEnabled();
   await page.getByRole("checkbox", { name: "Zatwierdzam treść oferty" }).check();
   await page.getByRole("button", { name: "Opublikuj ofertę" }).click();
   await expect(
@@ -1038,7 +1051,7 @@ test("employer screening questions are required in the application and shown to 
     (key) => JSON.parse(localStorage.getItem(key)!).jobs[0],
     STORAGE_KEY,
   );
-  expect(job.screeningQuestionIds).toEqual(["start-date", "portfolio"]);
+  expect(job.screeningQuestionIds).toEqual(["independent-work", "tools-methods"]);
 
   await choose(page, "Anna Kowalska");
   await page.goto(`/#/aplikuj/${job.slug}`);
@@ -1047,19 +1060,23 @@ test("employer screening questions are required in the application and shown to 
   await page
     .getByLabel("Dlaczego pasujesz do tej roli?")
     .fill("Analizowałam rozmowy z klientami i zbudowałam model priorytetyzacji zgłoszeń.");
-  const startAnswer = page.getByLabel("Kiedy możesz rozpocząć pracę?");
-  await startAnswer.fill("Od 1 lutego");
+  const ownWorkField = page.getByLabel(ownWorkQuestion);
+  await ownWorkField.fill(ownWorkAnswer);
   await page.getByRole("button", { name: "Zapisz szkic" }).click();
   await page.reload();
-  await expect(startAnswer).toHaveValue("Od 1 lutego");
+  await expect(ownWorkField).toHaveValue(ownWorkAnswer);
+  const toolsField = page.getByLabel(toolsQuestion);
+  await toolsField.fill("SQL i Python");
+  await expect(questions).toContainText("Minimum 20 znaków. Obecnie: 12.");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
-  const portfolio = page.getByLabel("Podaj link do portfolio, GitHuba lub próbek pracy.");
-  await expect(portfolio).toBeFocused();
-  await expect(portfolio).toHaveAttribute("aria-invalid", "true");
-  await expect(questions.getByRole("alert")).toHaveText("Odpowiedz na to pytanie.");
+  await expect(toolsField).toBeFocused();
+  await expect(toolsField).toHaveAttribute("aria-invalid", "true");
+  await expect(questions.getByRole("alert")).toHaveText(
+    "Odpowiedź jest za krótka. Wpisz co najmniej 20 znaków (obecnie: 12).",
+  );
   await expect(page).toHaveURL(new RegExp(`/aplikuj/${job.slug}$`));
-  await portfolio.fill("https://example.com/anna");
+  await toolsField.fill(toolsAnswer);
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
@@ -1069,19 +1086,19 @@ test("employer screening questions are required in the application and shown to 
     STORAGE_KEY,
   );
   expect(record.questionAnswers.map((x: { answer: string }) => x.answer)).toEqual([
-    "Od 1 lutego",
-    "https://example.com/anna",
+    ownWorkAnswer,
+    toolsAnswer,
   ]);
   await page.goto(`/#/app/aplikacje/${record.id}`);
   const candidatePanel = page.getByRole("tabpanel", { name: "Odpowiedź", exact: true });
-  await expect(candidatePanel).toContainText("Kiedy możesz rozpocząć pracę?");
-  await expect(candidatePanel).toContainText("https://example.com/anna");
+  await expect(candidatePanel).toContainText(ownWorkQuestion);
+  await expect(candidatePanel).toContainText(toolsAnswer);
 
   await choose(page, "Karolina Wiśniewska");
   await page.goto(`/#/app/kandydaci/${record.id}`);
   const employerPanel = page.getByRole("tabpanel", { name: "Odpowiedź", exact: true });
   await expect(employerPanel.getByRole("heading", { name: "Pytania od pracodawcy" })).toBeVisible();
-  await expect(employerPanel).toContainText("Od 1 lutego");
-  await expect(employerPanel).toContainText("https://example.com/anna");
+  await expect(employerPanel).toContainText(toolsQuestion);
+  await expect(employerPanel).toContainText(ownWorkAnswer);
   expect(errors).toEqual([]);
 });

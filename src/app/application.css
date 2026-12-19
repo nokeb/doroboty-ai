@@ -311,3 +311,16 @@
   display: grid;
   gap: var(--gui-space-xxs);
 }
+.application-question .field > span {
+  font-size: 15px;
+}
+.application-question textarea {
+  min-height: 120px;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.application-question-help {
+  font-size: 12px;
+  line-height: 1.6;
+}

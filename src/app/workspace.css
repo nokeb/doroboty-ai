@@ -1101,20 +1101,3 @@ code {
   line-height: 1.6;
   color: var(--gui-text-muted-accessible);
 }
-
-/* Submitted application: employer questions and candidate answers. */
-.record-question-answers {
-  margin-top: var(--gui-space-l);
-}
-.record-question-list {
-  display: grid;
-  gap: var(--gui-space-s);
-}
-.record-question-list dt {
-  font-weight: 600;
-}
-.record-question-list dd {
-  margin: var(--gui-space-xxs) 0 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}

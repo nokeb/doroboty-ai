@@ -78,3 +78,20 @@ Make the candidate section warmer and easier to scan. The user renamed it to „
 
 - `ApplyPage` renders the block with `.fit-questions*` classes in `application.css` (host `--pp-*`/`--gui-*` tokens only); the old `.application-question*` styles were removed. `ApplicationRecord` chooses the heading by audience.
 - The e2e journey now checks the region name, company caption, progress pill (0 → 1 → 2 of 2) and both record headings; it remains unexecuted without Chromium.
+
+## Iteration 5: submitted application readability
+
+### Intent
+
+On the submitted-application page the questions and answers ran together (same 15px size, tight line height, long bold questions) and used a different type scale than the main answer. The user asked to align fonts on the page, rename the employer heading to „Dodatkowe pytania” and picked variant A (question–answer cards) from three sketched options (A: cards, B: two columns, C: expandable list).
+
+### Acceptance criteria
+
+- Employer heading „Dodatkowe pytania”, candidate heading „Opowiedz o sobie więcej”, in a separated section like „Notatka rekrutacyjna”.
+- Each answer is a paper card: serif number, catalog short title, full question in muted 13px text, answer in a white bordered field. Unknown (older) question ids show the stored question as title without a second line.
+- One type scale on the page: serif 26px headings in sheet and margin (no mid-word breaks), body 16/1.75 for main and card answers (14px ≤ 600px), 15/600 titles (question titles, CV file name), 13/1.6 supporting text.
+
+### Implementation and verification
+
+- `ApplicationRecord` renders `article.record-qa` cards; styles moved to `records.css` (old `.record-question-*` removed). Margin headings went from 28px to 26px with `overflow-wrap: normal`, which fixed „Podsumowanie” breaking mid-word.
+- Measured in the browser: main answer and card answers 16px/28px, titles 15px/600, question text and captions 13px/20.8px; at 375px both answers are 14px and there is no horizontal overflow. An older-catalog answer rendered with its stored text as the title. The e2e journey now checks the employer heading and card contents; it remains unexecuted without Chromium.

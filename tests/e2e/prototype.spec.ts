@@ -1105,7 +1105,11 @@ test("employer fit questions are required in the application and shown to both s
   await choose(page, "Karolina Wiśniewska");
   await page.goto(`/#/app/kandydaci/${record.id}`);
   const employerPanel = page.getByRole("tabpanel", { name: "Odpowiedź", exact: true });
-  await expect(employerPanel.getByRole("heading", { name: "Pytania od pracodawcy" })).toBeVisible();
+  await expect(employerPanel.getByRole("heading", { name: "Dodatkowe pytania" })).toBeVisible();
+  const ownWorkCard = employerPanel.getByRole("article", { name: "Samodzielne zadania i efekty" });
+  await expect(ownWorkCard).toContainText(ownWorkQuestion);
+  await expect(ownWorkCard.locator(".record-qa-answer")).toHaveText(ownWorkAnswer);
+  await expect(employerPanel.getByRole("article")).toHaveCount(2);
   await expect(employerPanel).toContainText(toolsQuestion);
   await expect(employerPanel).toContainText(ownWorkAnswer);
   // After the first application the question set is frozen in the editor.

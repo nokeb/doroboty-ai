@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { BackLink } from "@/components/back-link";
 import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
+import { isScreeningQuestionId, screeningQuestionTitle } from "@/features/jobs/screening-questions";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
@@ -85,20 +86,39 @@ export function ApplicationRecord({
                   <p>{application.answer}</p>
                   {application.questionAnswers.length > 0 && (
                     <section
-                      className="record-question-answers"
+                      className="record-section record-qa-section"
                       aria-labelledby="record-questions-heading"
                     >
                       <h3 id="record-questions-heading">
-                        {candidate ? "Opowiedz o sobie więcej" : "Pytania od pracodawcy"}
+                        {candidate ? "Opowiedz o sobie więcej" : "Dodatkowe pytania"}
                       </h3>
-                      <dl className="record-question-list">
-                        {application.questionAnswers.map((item) => (
-                          <div key={item.questionId}>
-                            <dt>{item.question}</dt>
-                            <dd>{item.answer}</dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <div className="record-qa-list">
+                        {application.questionAnswers.map((item, index) => {
+                          // Catalog questions get their short title; older snapshots show the stored text only.
+                          const title = isScreeningQuestionId(item.questionId)
+                            ? screeningQuestionTitle(item.questionId)
+                            : null;
+                          const titleId = `record-qa-${item.questionId}`;
+                          return (
+                            <article
+                              key={item.questionId}
+                              className="record-qa"
+                              aria-labelledby={titleId}
+                            >
+                              <div className="record-qa-head">
+                                <span className="record-qa-number" aria-hidden="true">
+                                  {String(index + 1).padStart(2, "0")}
+                                </span>
+                                <h4 id={titleId} className="record-qa-title">
+                                  {title ?? item.question}
+                                </h4>
+                              </div>
+                              {title && <p className="record-qa-question">{item.question}</p>}
+                              <p className="record-qa-answer">{item.answer}</p>
+                            </article>
+                          );
+                        })}
+                      </div>
                     </section>
                   )}
                 </>

@@ -88,7 +88,9 @@ export function ApplicationRecord({
                       className="record-question-answers"
                       aria-labelledby="record-questions-heading"
                     >
-                      <h3 id="record-questions-heading">Pytania od pracodawcy</h3>
+                      <h3 id="record-questions-heading">
+                        {candidate ? "Opowiedz o sobie więcej" : "Pytania od pracodawcy"}
+                      </h3>
                       <dl className="record-question-list">
                         {application.questionAnswers.map((item) => (
                           <div key={item.questionId}>

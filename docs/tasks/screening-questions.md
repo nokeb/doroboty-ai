@@ -60,3 +60,21 @@ Imported test data showed one job with applications answering two different ques
 
 - Added `screeningQuestionsLocked(state, jobId)` in `model.ts`, used by `publish` and the job editor.
 - Screening unit tests now use the BrightLabs job without applications (`ai-operations-specialist`); the snapshot test also asserts the freeze and that other edits keep the question set. The e2e journey checks the read-only editor after submission (unexecuted, Chromium not provisioned).
+
+## Iteration 4: candidate-facing name and layout
+
+### Intent
+
+Make the candidate section warmer and easier to scan. The user renamed it to „Opowiedz o sobie więcej” on the candidate side and picked variant C (highlighted block with a progress checklist) from three sketched options (A: question cards, B: one question at a time, C: highlighted block).
+
+### Acceptance criteria
+
+- The apply form shows one bordered block: pink header with „Opowiedz o sobie więcej”, „{n} pytania od {firma} dopasowane do tej oferty…” and a live „{gotowe} z {n} gotowe” pill (ready = at least 20 characters after trimming).
+- Each question row has a serif number (01, 02…), the short title (with a check icon once ready), the full question and the answer field; validation, focus order, draft and consent reset are unchanged.
+- The candidate's own record uses the new heading; the employer view keeps „Pytania od pracodawcy”.
+- At 640 px and below the number column narrows and the pill wraps below the heading.
+
+### Implementation and verification
+
+- `ApplyPage` renders the block with `.fit-questions*` classes in `application.css` (host `--pp-*`/`--gui-*` tokens only); the old `.application-question*` styles were removed. `ApplicationRecord` chooses the heading by audience.
+- The e2e journey now checks the region name, company caption, progress pill (0 → 1 → 2 of 2) and both record headings; it remains unexecuted without Chromium.

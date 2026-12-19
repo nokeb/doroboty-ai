@@ -13,6 +13,7 @@ import {
   MAX_SCREENING_ANSWER_LENGTH,
   MIN_SCREENING_ANSWER_LENGTH,
   screeningQuestionText,
+  screeningQuestionTitle,
   type ScreeningQuestionId,
 } from "@/features/jobs/screening-questions";
 import { usePrototype } from "./store";
@@ -387,52 +388,81 @@ export function ApplyPage() {
           </section>
           {questionIds.length > 0 && (
             <section
-              className="application-form-section application-questions"
+              className="application-form-section"
               aria-labelledby="application-questions-title"
             >
-              <h3 id="application-questions-title">Pytania od pracodawcy</h3>
-              <p className="application-help">
-                Pracodawca chce lepiej poznać Twoje doświadczenie w kontekście tej oferty. Odpowiedz
-                na wszystkie pytania, inaczej nie wyślesz aplikacji.
-              </p>
-              {questionIds.map((questionId) => {
-                const invalid = attempted && unansweredQuestions.includes(questionId);
-                const length = questionAnswerLength(questionId);
-                const helpId = `screening-answer-${questionId}-help`;
-                return (
-                  <div key={questionId} className="application-question">
-                    <Field label={screeningQuestionText(questionId)}>
-                      <Textarea
-                        id={`screening-answer-${questionId}`}
-                        disabled={submitted}
-                        required
-                        maxLength={MAX_SCREENING_ANSWER_LENGTH}
-                        aria-invalid={invalid || undefined}
-                        aria-describedby={helpId}
-                        value={questionAnswers[questionId] ?? ""}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setQuestionAnswers((current) => ({ ...current, [questionId]: value }));
-                          setConsent(false);
-                        }}
-                      />
-                    </Field>
-                    <p
-                      id={helpId}
-                      role={invalid ? "alert" : undefined}
-                      className={
-                        invalid
-                          ? "error-message application-question-help"
-                          : "application-question-help text-muted-foreground"
-                      }
-                    >
-                      {invalid
-                        ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_SCREENING_ANSWER_LENGTH} znaków (obecnie: ${length}).`
-                        : `Minimum ${MIN_SCREENING_ANSWER_LENGTH} znaków. Obecnie: ${length}.`}
+              <div className="fit-questions">
+                <header className="fit-questions-header">
+                  <div>
+                    <h3 id="application-questions-title">Opowiedz o sobie więcej</h3>
+                    <p>
+                      {questionIds.length} {questionIds.length === 1 ? "pytanie" : "pytania"} od{" "}
+                      {job.company.name} dopasowane do tej oferty. Odpowiedz na wszystkie, zanim
+                      wyślesz aplikację.
                     </p>
                   </div>
-                );
-              })}
+                  <span className="fit-questions-progress" aria-live="polite">
+                    {questionIds.length - unansweredQuestions.length} z {questionIds.length} gotowe
+                  </span>
+                </header>
+                {questionIds.map((questionId, index) => {
+                  const invalid = attempted && unansweredQuestions.includes(questionId);
+                  const ready = !unansweredQuestions.includes(questionId);
+                  const length = questionAnswerLength(questionId);
+                  const fieldId = `screening-answer-${questionId}`;
+                  const helpId = `${fieldId}-help`;
+                  return (
+                    <div key={questionId} className="fit-question">
+                      <span className="fit-question-number" aria-hidden="true">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className="fit-question-body">
+                        <label htmlFor={fieldId} className="fit-question-label">
+                          <span className="fit-question-title">
+                            {screeningQuestionTitle(questionId)}
+                            {ready && (
+                              <>
+                                <CheckCircle2 aria-hidden="true" />
+                                <span className="sr-only"> (gotowe)</span>
+                              </>
+                            )}
+                          </span>
+                          <span className="fit-question-text">
+                            {screeningQuestionText(questionId)}
+                          </span>
+                        </label>
+                        <Textarea
+                          id={fieldId}
+                          disabled={submitted}
+                          required
+                          maxLength={MAX_SCREENING_ANSWER_LENGTH}
+                          aria-invalid={invalid || undefined}
+                          aria-describedby={helpId}
+                          value={questionAnswers[questionId] ?? ""}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setQuestionAnswers((current) => ({ ...current, [questionId]: value }));
+                            setConsent(false);
+                          }}
+                        />
+                        <p
+                          id={helpId}
+                          role={invalid ? "alert" : undefined}
+                          className={
+                            invalid
+                              ? "error-message fit-question-help"
+                              : "fit-question-help text-muted-foreground"
+                          }
+                        >
+                          {invalid
+                            ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_SCREENING_ANSWER_LENGTH} znaków (obecnie: ${length}).`
+                            : `Minimum ${MIN_SCREENING_ANSWER_LENGTH} znaków. Obecnie: ${length}.`}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
           <div className="application-form-section application-submit">

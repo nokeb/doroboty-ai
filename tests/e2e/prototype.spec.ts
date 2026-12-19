@@ -1055,13 +1055,17 @@ test("employer fit questions are required in the application and shown to both s
 
   await choose(page, "Anna Kowalska");
   await page.goto(`/#/aplikuj/${job.slug}`);
-  const questions = page.getByRole("region", { name: "Pytania od pracodawcy" });
+  const questions = page.getByRole("region", { name: "Opowiedz o sobie więcej" });
   await expect(questions.getByRole("textbox")).toHaveCount(2);
+  await expect(questions).toContainText("2 pytania od BrightLabs dopasowane do tej oferty.");
+  const progress = questions.locator(".fit-questions-progress");
+  await expect(progress).toHaveText("0 z 2 gotowe");
   await page
     .getByLabel("Dlaczego pasujesz do tej roli?")
     .fill("Analizowałam rozmowy z klientami i zbudowałam model priorytetyzacji zgłoszeń.");
   const ownWorkField = page.getByLabel(ownWorkQuestion);
   await ownWorkField.fill(ownWorkAnswer);
+  await expect(progress).toHaveText("1 z 2 gotowe");
   await page.getByRole("button", { name: "Zapisz szkic" }).click();
   await page.reload();
   await expect(ownWorkField).toHaveValue(ownWorkAnswer);
@@ -1077,6 +1081,7 @@ test("employer fit questions are required in the application and shown to both s
   );
   await expect(page).toHaveURL(new RegExp(`/aplikuj/${job.slug}$`));
   await toolsField.fill(toolsAnswer);
+  await expect(progress).toHaveText("2 z 2 gotowe");
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
@@ -1091,6 +1096,9 @@ test("employer fit questions are required in the application and shown to both s
   ]);
   await page.goto(`/#/app/aplikacje/${record.id}`);
   const candidatePanel = page.getByRole("tabpanel", { name: "Odpowiedź", exact: true });
+  await expect(
+    candidatePanel.getByRole("heading", { name: "Opowiedz o sobie więcej" }),
+  ).toBeVisible();
   await expect(candidatePanel).toContainText(ownWorkQuestion);
   await expect(candidatePanel).toContainText(toolsAnswer);
 

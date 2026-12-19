@@ -299,28 +299,101 @@
   background: var(--gui-color-1);
   color: var(--gui-text);
 }
-.application-questions {
+/* Candidate fit questions: highlighted block with a progress checklist (variant C). */
+.fit-questions {
+  overflow: hidden;
+  border: 1px solid var(--pp-ink);
+  border-radius: var(--pp-radius);
+  background: var(--pp-surface);
+}
+.fit-questions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--pp-ink);
+  background: var(--pp-fact);
+}
+.application-form-section .fit-questions-header h3 {
+  margin-bottom: 4px;
+  font-family: var(--pp-font-heading);
+}
+.fit-questions-header p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pp-muted);
+}
+.fit-questions-progress {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-surface);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fit-question {
   display: grid;
-  gap: var(--gui-space-s);
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  padding: 18px 20px;
 }
-.application-questions h3,
-.application-questions > .application-help {
-  margin-bottom: 0;
+.fit-question + .fit-question {
+  border-top: 1px solid var(--pp-line);
 }
-.application-question {
+.fit-question-number {
+  font-family: var(--pp-font-heading);
+  font-size: 26px;
+  line-height: 1;
+}
+.fit-question-body {
   display: grid;
-  gap: var(--gui-space-xxs);
+  gap: 6px;
+  min-width: 0;
 }
-.application-question .field > span {
+.fit-question-label {
+  display: grid;
+  gap: 2px;
+}
+.fit-question-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 15px;
+  font-weight: 600;
 }
-.application-question textarea {
+.fit-question-title svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gui-success);
+}
+.fit-question-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pp-muted);
+}
+.fit-question textarea {
   min-height: 120px;
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 15px;
   line-height: 1.7;
 }
-.application-question-help {
+.fit-question-help {
   font-size: 12px;
   line-height: 1.6;
+}
+@media (max-width: 640px) {
+  .fit-questions-header {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+  .fit-question {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px;
+  }
+  .fit-question-number {
+    font-size: 20px;
+  }
 }

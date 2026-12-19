@@ -1,0 +1,29 @@
+FEATURES.md
+  s_3b3e5e26697c01::t_9240021c921992 51
+docs/tasks/screening-questions.md
+  s_3b3e5e26697c01::t_217358bd59ec2a 46-62
+src/features/prototype/employer.tsx
+  s_3b3e5e26697c01::t_3954b90ebdd147 20,90,244-305
+src/features/prototype/model.test.ts
+  s_3b3e5e26697c01::t_edfce0ee43dec8 6-13,157-158,161,190,226,228,233,260-270,273,275,281
+src/features/prototype/model.ts
+  s_3b3e5e26697c01::t_50dd824cf1f1de 310-313,416-422
+tests/e2e/prototype.spec.ts
+  s_3b3e5e26697c01::t_72089630b479a6 1103-1109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4ba536781aadf5defc2e1986a319ef25aae2593f",
+  "prompts": {},
+  "sessions": {
+    "s_3b3e5e26697c01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0607d54-a7c8-4da4-9830-413c30c92a94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Radosław Bekanowski <radoslaw.bekanowski@comarch.com>"
+    }
+  }
+}

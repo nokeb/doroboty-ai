@@ -3,7 +3,14 @@ import {
   screeningQuestionText,
   type ScreeningQuestionId,
 } from "@/features/jobs/screening-questions";
-import { initialState, jobSchema, transition, stateSchema, type State } from "./model";
+import {
+  initialState,
+  jobSchema,
+  screeningQuestionsLocked,
+  transition,
+  stateSchema,
+  type State,
+} from "./model";
 const time = "2026-11-03T10:00:00.000Z";
 function as(state: State, id: string) {
   return transition(state, { type: "select_person", id });
@@ -147,9 +154,11 @@ describe("screening questions", () => {
   const answer = "Approved application with sufficient context.";
   const toolsAnswer = "Figma, Miro i SQL na co dzień od trzech lat.";
   const ownAnswer = "  Samodzielnie poprowadziłam badania i wdrożenie automatyzacji.  ";
+  // BrightLabs job without applications in the initial scenario (jobs[0] already has Marek's).
+  const openJob = (s: State) => s.jobs.find((x) => x.slug === "ai-operations-specialist")!;
   function withQuestions(ids: ScreeningQuestionId[]) {
     const s = as(initialState(), "employer-brightlabs");
-    const job = { ...s.jobs[0], screeningQuestionIds: ids };
+    const job = { ...openJob(s), screeningQuestionIds: ids };
     return as(transition(s, { type: "publish", job }), "candidate-anna");
   }
   it("limits the catalog selection to three unique questions and drops unknown ids", () => {
@@ -178,7 +187,7 @@ describe("screening questions", () => {
   });
   it("requires a 20-character answer to every question before submission", () => {
     const s = withQuestions(["independent-work", "tools-methods"]);
-    const base = { type: "submit" as const, jobId: s.jobs[0].id, notes: "", generated: "" };
+    const base = { type: "submit" as const, jobId: openJob(s).id, notes: "", generated: "" };
     expect(() => transition(s, { ...base, answer, consent: true }, time)).toThrow(
       "Odpowiedz na wszystkie pytania",
     );
@@ -214,13 +223,14 @@ describe("screening questions", () => {
       ),
     ).toThrow("spoza tej oferty");
   });
-  it("stores a snapshot of questions and answers that survives later job edits", () => {
+  it("snapshots answers and freezes the question set once the job has an application", () => {
     let s = withQuestions(["tools-methods", "independent-work"]);
+    expect(screeningQuestionsLocked(s, openJob(s).id)).toBe(false);
     s = transition(
       s,
       {
         type: "submit",
-        jobId: s.jobs[0].id,
+        jobId: openJob(s).id,
         notes: "",
         generated: "",
         answer,
@@ -247,16 +257,28 @@ describe("screening questions", () => {
       },
     ]);
     const employer = as(s, "employer-brightlabs");
+    const job = openJob(employer);
+    expect(screeningQuestionsLocked(employer, job.id)).toBe(true);
+    expect(() =>
+      transition(employer, { type: "publish", job: { ...job, screeningQuestionIds: [] } }),
+    ).toThrow("po wpłynięciu pierwszej aplikacji");
+    expect(() =>
+      transition(employer, {
+        type: "publish",
+        job: { ...job, screeningQuestionIds: ["independent-work", "tools-methods"] },
+      }),
+    ).toThrow("po wpłynięciu pierwszej aplikacji");
     const edited = transition(employer, {
       type: "publish",
-      job: { ...employer.jobs[0], screeningQuestionIds: [] },
+      job: { ...job, title: "AI Operations Specialist (zaktualizowana)" },
     });
+    expect(openJob(edited).screeningQuestionIds).toEqual(["tools-methods", "independent-work"]);
     expect(edited.applications.at(-1)?.questionAnswers).toEqual(app.questionAnswers);
   });
   it("keeps draft answers and parses saved state from earlier versions", () => {
     const s = transition(withQuestions(["key-requirement"]), {
       type: "draft",
-      jobId: initialState().jobs[0].id,
+      jobId: openJob(initialState()).id,
       notes: "",
       generated: "",
       answer: "Draft",

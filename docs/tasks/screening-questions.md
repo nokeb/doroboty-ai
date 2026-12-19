@@ -43,3 +43,20 @@ The first catalog asked logistics questions (start date, portfolio, salary). The
 
 - `screening-questions.ts` now exports `{ id, title, question }`, `screeningQuestionTitle/Text`, `isScreeningQuestionId` and `MIN_SCREENING_ANSWER_LENGTH = 20`. `jobSchema`/`draftSchema` preprocess unknown ids away; the application snapshot stores `questionId` as a plain id.
 - Unit tests updated for the new catalog, the 20-character minimum and loading saves from the first catalog (31 tests pass). The Playwright journey was rewritten for the new titles, editor order and short-answer error; it remains unexecuted because Chromium is not provisioned.
+
+## Iteration 3: freeze questions after the first application
+
+### Intent
+
+Imported test data showed one job with applications answering two different question sets. This happened because the editor allowed changing the questions after candidates had applied. Every candidate of a job must answer the same set (decision of the user).
+
+### Acceptance criteria
+
+- When a job has at least one application (any stage, including withdrawn), the editor shows the current questions read-only with an explanation; no checkboxes are rendered. With no questions it explains that none can be added.
+- `publish` rejects any change of `screeningQuestionIds` (order included) for such a job with „Nie można zmienić pytań do kandydatów po wpłynięciu pierwszej aplikacji.”. Other edits remain allowed.
+- Existing data with mixed sets (from the catalog change during development) is left as is; the user resets it manually.
+
+### Implementation and verification
+
+- Added `screeningQuestionsLocked(state, jobId)` in `model.ts`, used by `publish` and the job editor.
+- Screening unit tests now use the BrightLabs job without applications (`ai-operations-specialist`); the snapshot test also asserts the freeze and that other edits keep the question set. The e2e journey checks the read-only editor after submission (unexecuted, Chromium not provisioned).

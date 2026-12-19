@@ -1100,5 +1100,12 @@ test("employer fit questions are required in the application and shown to both s
   await expect(employerPanel.getByRole("heading", { name: "Pytania od pracodawcy" })).toBeVisible();
   await expect(employerPanel).toContainText(toolsQuestion);
   await expect(employerPanel).toContainText(ownWorkAnswer);
+  // After the first application the question set is frozen in the editor.
+  await page.goto(`/#/app/oferty/${job.id}`);
+  const lockedPicker = page.getByRole("group", { name: "Dodatkowe pytania do kandydatów" });
+  await expect(lockedPicker).toContainText("pytań nie można zmienić");
+  await expect(lockedPicker.getByRole("checkbox")).toHaveCount(0);
+  await expect(lockedPicker).toContainText("Samodzielne zadania i efekty");
+  await expect(lockedPicker).toContainText("Narzędzia i metody");
   expect(errors).toEqual([]);
 });

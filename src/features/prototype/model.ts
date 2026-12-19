@@ -307,6 +307,10 @@ export function publishedJobs(state: State): JobWithCompany[] {
     .map((job) => ({ ...job, company: state.companies.find((x) => x.id === job.companyId)! }))
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
+/** Once a job has any application, its screening questions are frozen so every candidate answers the same set. */
+export function screeningQuestionsLocked(state: State, jobId: string) {
+  return state.applications.some((x) => x.jobId === jobId);
+}
 export function currentPerson(state: State) {
   return state.people.find((x) => x.id === state.activePersonId);
 }
@@ -409,6 +413,13 @@ export function transition(
     const index = s.jobs.findIndex((x) => x.id === job.id);
     if (index >= 0) {
       if (s.jobs[index].companyId !== p.companyId) fail("Nie można zmienić tej oferty.");
+      const before = s.jobs[index].screeningQuestionIds;
+      const after = job.screeningQuestionIds;
+      if (
+        screeningQuestionsLocked(s, job.id) &&
+        (before.length !== after.length || before.some((x, i) => x !== after[i]))
+      )
+        fail("Nie można zmienić pytań do kandydatów po wpłynięciu pierwszej aplikacji.");
       s.jobs[index] = job;
     } else s.jobs.unshift(job);
   } else if (action.type === "company") {

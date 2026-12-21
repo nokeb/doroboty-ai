@@ -1042,3 +1042,62 @@ code {
     padding: var(--gui-space-m);
   }
 }
+
+/* Job editor: optional screening questions picked from the catalog (C04 fieldset pattern). */
+.screening-picker {
+  display: grid;
+  gap: var(--gui-space-xs);
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-block: 1px solid var(--pp-line);
+  padding: var(--gui-space-m) 0;
+}
+/* Float keeps the legend inside the content box instead of on the fieldset border. */
+.screening-picker legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-family: var(--gui-font-editorial);
+  font-size: var(--gui-text-l);
+  line-height: var(--gui-leading-l);
+  margin-bottom: var(--gui-space-xxs);
+}
+.screening-picker-help,
+.screening-picker-count {
+  font-size: var(--gui-text-xs);
+  line-height: 1.6;
+  color: var(--gui-text-muted-accessible);
+}
+.screening-picker-list {
+  display: grid;
+  gap: var(--gui-space-xs);
+}
+.screening-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.screening-option [role="checkbox"] {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+.screening-option[data-disabled] {
+  color: var(--gui-text-muted-accessible);
+  cursor: not-allowed;
+}
+.screening-option-text {
+  display: grid;
+  gap: 2px;
+}
+.screening-option-title {
+  font-weight: 600;
+}
+.screening-option-question {
+  font-size: var(--gui-text-xs);
+  line-height: 1.6;
+  color: var(--gui-text-muted-accessible);
+}

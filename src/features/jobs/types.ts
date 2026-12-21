@@ -1,3 +1,5 @@
+import type { ScreeningQuestionId } from "./screening-questions";
+
 export const jobCategories = ["build", "apply", "lead"] as const;
 export const jobFunctions = [
   "product",
@@ -61,6 +63,7 @@ export type Job = {
   publishedAt: string;
   expiryAt: string;
   verificationStatus: "unverified" | "editorial" | "employer_verified";
+  screeningQuestionIds?: ScreeningQuestionId[];
 };
 
 export type JobWithCompany = Job & { company: Company };

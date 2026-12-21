@@ -1,0 +1,19 @@
+tests/e2e/prototype.spec.ts
+  s_f80d22d6a50696::t_f895793c3e0f2b 411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9c5e44c87f83bd79c9f0c2f4c24a1b444ea0416d",
+  "prompts": {},
+  "sessions": {
+    "s_f80d22d6a50696": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b15acf4-b64c-4c5a-9398-fe4debf36000",
+        "model": "unknown"
+      },
+      "human_author": "Radosław Bekanowski <radoslaw.bekanowski@comarch.com>"
+    }
+  }
+}

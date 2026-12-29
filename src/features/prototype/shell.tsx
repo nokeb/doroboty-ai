@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { usePostHog } from "@posthog/react";
 import {
   Menu,
   ArrowUpRight,
@@ -69,6 +70,30 @@ const employerNav = [
 export function Shell() {
   const { state, issue, error, clearError } = usePrototype();
   const person = currentPerson(state);
+  const posthog = usePostHog();
+  const personId = person?.id;
+  const personName = person?.name;
+  const personRole = person?.role;
+  const personCompanyId = person?.companyId;
+  const identifiedId = useRef<string | null>(null);
+  // Identify when a person is picked (the prototype's login) and reset when none is active.
+  useEffect(() => {
+    if (!posthog) return;
+    if (personId) {
+      if (identifiedId.current === personId) return;
+      // Switching directly to another person: start clean so identities are not merged.
+      if (identifiedId.current) posthog.reset();
+      identifiedId.current = personId;
+      posthog.identify(personId, {
+        name: personName,
+        role: personRole,
+        company_id: personCompanyId,
+      });
+    } else if (identifiedId.current) {
+      identifiedId.current = null;
+      posthog.reset();
+    }
+  }, [posthog, personId, personName, personRole, personCompanyId]);
   const { pathname } = useLocation();
   const workspace = pathname.startsWith("/app") && person;
   const [menuAt, setMenuAt] = useState<string | null>(null);

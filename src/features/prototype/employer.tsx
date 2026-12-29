@@ -186,6 +186,10 @@ export function EmployerJobEditor() {
             variant="outline"
             disabled={source.trim().length < 20 || title.trim().length < 3}
             onClick={() => {
+              posthog?.capture("job_description_generated", {
+                is_edit: Boolean(existing),
+                brief_length: source.trim().length,
+              });
               setGenerated(
                 `${title}\n\nO roli\n${source.trim().slice(0, 10000)}\n\nJak pracujemy\nŁączymy potrzeby użytkowników, odpowiedzialne wykorzystanie AI i mierzalne efekty.\n\nProces rekrutacji\nPrześlij aplikację i opowiedz o projekcie, w którym Twoje decyzje wpłynęły na wynik.`,
               );

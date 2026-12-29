@@ -99,6 +99,7 @@ function LocalMap({ jobs }: { jobs: JobWithCompany[] }) {
 }
 export function JobsPage() {
   const { state } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state);
   const [params, setParams] = useSearchParams();
   const filters = parseJobFilters(Object.fromEntries(params));
@@ -147,6 +148,12 @@ export function JobsPage() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
+    posthog?.capture("job_search_submitted", {
+      has_query: next.has("query"),
+      has_location: next.has("location"),
+      active_filter_count: [...next.keys()].filter((key) => key !== "view").length,
+      view,
+    });
     setParams(next);
   }
   const locations = [...new Set(all.flatMap((x) => x.locations))];
